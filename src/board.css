@@ -1122,6 +1122,47 @@ body.live:has(.home-board) {
   height: var(--row);
 }
 
+/* 함대가 많을 때(felt.ts DENSE_ROWS): 한 줄 = 핀 + 왼쪽(진행 방향) 말풍선. 전진 항적은 핀 오른쪽이라 겹치지 않음.
+   결승선에 들어온 함대는 왼쪽이 왕궁 그림이라 말풍선을 오른쪽에 */
+.sea.dense {
+  --row: 2.55em;
+}
+
+.sea.dense .ship-tag {
+  top: 0.875em;
+  left: auto;
+  right: 1.35em;
+  transform: translateY(-50%);
+}
+
+.sea.dense .ship-tag::before {
+  top: 50%;
+  left: auto;
+  right: -5px;
+  margin: -5px 0 0;
+  border: 5px solid transparent;
+  border-right: 0;
+  border-left-color: rgba(212, 175, 55, 0.8);
+}
+
+.sea.dense .ship.home .ship-tag {
+  right: auto;
+  left: 1.6em;
+}
+
+.sea.dense .ship.home .ship-tag::before {
+  right: auto;
+  left: -5px;
+  border: 5px solid transparent;
+  border-left: 0;
+  border-right-color: rgba(212, 175, 55, 0.8);
+}
+
+/* 후퇴 항적(핀 왼쪽)은 말풍선 아래로 */
+.sea.dense .wake.down {
+  top: 1.9em;
+}
+
 .ship.sail {
   animation: sail 1.4s ease-in-out both;
 }
@@ -1572,6 +1613,28 @@ body.console #app {
 }
 .podium li:nth-child(5) {
   animation-delay: 0.7s;
+}
+.podium li:nth-child(6) {
+  animation-delay: 0.85s;
+}
+.podium li:nth-child(7) {
+  animation-delay: 1s;
+}
+
+/* 함대가 많으면(6개 이상) 1위만 한 줄, 나머지는 두 칸씩 (지도 아래 한 화면에 들어가게) */
+.podium.two {
+  max-width: 1200px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.podium.two li {
+  font-size: 1.15rem;
+}
+
+.podium.two li:first-child {
+  grid-column: 1 / -1;
+  width: min(760px, 100%);
+  justify-self: center;
 }
 
 .podium .rank {
@@ -2057,7 +2120,9 @@ button.dot-btn.on {
   display: grid;
   /* 역경 한 줄씩 가로로, 두 단 (위에서 아래로 채운 뒤 오른쪽 단) */
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows), minmax(auto, 1fr));
+  /* 줄 높이는 내용만큼 (1fr 이면 모든 줄이 가장 긴 공격 이력 줄 높이로 늘어나 화면을 넘음) */
+  grid-template-rows: repeat(var(--rows), auto);
+  align-content: space-evenly;
   grid-auto-flow: column;
   gap: 10px 18px;
   width: 100%;
@@ -2069,7 +2134,8 @@ button.dot-btn.on {
 .reveal-card {
   position: relative;
   display: grid;
-  grid-template-columns: 16.5em minmax(0, 1fr) 7.5em;
+  /* 돌파 함대 칸은 긴 함대 이름도 카드 안에 들어가게 내용만큼 */
+  grid-template-columns: 16.5em minmax(0, 1fr) minmax(7.5em, max-content);
   align-items: center;
   gap: 12px;
   /* 1fr 줄이라 평소엔 남는 높이로 늘어나고, 공격 이력이 두 줄로 접혀도 한 화면에 들어가게 위아래 여백은 작게 */

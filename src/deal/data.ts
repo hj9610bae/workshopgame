@@ -1,6 +1,6 @@
 /* 오디세이아 : 귀환의 항해 — 고정 데이터. 숫자를 조정할 때는 docs/rules.md 도 함께 수정하세요. */
 
-export const TEAM_IDS = ['A', 'B', 'C', 'D', 'E'] as const;
+export const TEAM_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 export type TeamId = (typeof TEAM_IDS)[number];
 
 /** 10일간의 항해 */
@@ -36,8 +36,8 @@ export const QUIZ_SHARE: Record<QuizLevel, number> = { low: 1 / 3, mid: 2 / 3, h
 export const QUIZ_SHARE_LABEL: Record<QuizLevel, string> = { low: '⅓', mid: '⅔', high: '전부' };
 /** 1등과의 거리 차이(gap 해리)에서 난도별 보상 */
 export const quizReward = (gap: number, level: QuizLevel): number => Math.max(1, Math.round(gap * QUIZ_SHARE[level]));
-/** 퀴즈 기회: 7일차 순위표에서 이 등수부터 (3·4·5등) */
-export const QUIZ_FROM_RANK = 3;
+/** 퀴즈 기회: 7일차 순위표에서 이 등수부터 = 아래 절반(홀수면 가운데 포함). 7함대 4~7등, 5함대 3~5등 */
+export const quizFromRank = (teams: number): number => Math.floor(teams / 2) + 1;
 /** 문제를 공개한 뒤 생각 시간 (진행자가 함대마다 시작) */
 export const QUIZ_THINK_SECONDS = 60;
 export const SCOUT_COST = 1;

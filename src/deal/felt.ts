@@ -161,6 +161,9 @@ export const distanceLabel = (d: number): string => (d < 0 ? `내륙 ${-d}해리
  * 왼쪽 끝이 이타카 섬(0 = 항구, 음수 = 섬 안쪽), 오른쪽 끝이 트로이 전장.
  * 축척은 그날 함대들의 거리와 항구가 화면에 꽉 차도록 매번 맞춤 (간격은 실제 거리 차이에 비례)
  */
+/** 이 수 이상의 함대면 바다 지도를 촘촘하게(한 줄 = 핀 + 왼쪽 말풍선). 7함대도 1920×1080 한 화면에 들어가게 */
+const DENSE_ROWS = 6;
+
 export function seaMap(order: TeamId[], scores: Partial<Record<TeamId, number>>, look: SeatLook = {}): string {
   const key = look.key ?? 'game';
   const dist = order.map((t) => distanceOf(scores[t] ?? 0));
@@ -169,7 +172,9 @@ export function seaMap(order: TeamId[], scores: Partial<Record<TeamId, number>>,
   const span = Math.max(far - near, 6);
   const hi = far + Math.max(1.5, span * 0.1);
   // 결승선이 있으면 가장 안쪽 함대도 결승선보다 오른쪽(지도의 약 20% 이후)에 오도록 내륙을 넓힘
-  const lo = near - Math.max(2, span * 0.15, look.goal ? (hi - near) * 0.26 : 0);
+  // 함대가 많으면(DENSE_ROWS 이상) 말풍선을 핀 왼쪽(진행 방향)에 두므로, 가장 안쪽 함대도 지도의 약 18% 이후에 오게 내륙을 넓힘
+  const dense = order.length >= DENSE_ROWS;
+  const lo = near - Math.max(2, span * 0.15, look.goal ? (hi - near) * 0.26 : 0, dense ? ((hi - near) * 0.18) / 0.82 : 0);
   const x = (d: number) => ((d - lo) / (hi - lo)) * 100;
   const port = x(0);
   const step = tickStep(hi - lo);
@@ -219,7 +224,7 @@ export function seaMap(order: TeamId[], scores: Partial<Record<TeamId, number>>,
         <b>이타카 왕궁</b><small>${glyph('checkered-flag', 'inline')}결승선</small>
       </div>`
     : '';
-  return `<section class="sea${look.goal ? ' has-goal' : ''}" style="--rows:${order.length};--port:${port.toFixed(2)}%">
+  return `<section class="sea${look.goal ? ' has-goal' : ''}${dense ? ' dense' : ''}" style="--rows:${order.length};--port:${port.toFixed(2)}%">
     <div class="sea-waves" aria-hidden="true"></div>
     <div class="sea-land"><span>${glyph('greek-temple', 'inline')}이타카</span></div>
     ${goal}

@@ -4,7 +4,7 @@
  */
 import './style.css';
 import './board.css';
-import { AGENDAS, CARDS, FINAL_AGENDA, PRACTICE_DAYS, QUIZ_FROM_RANK, QUIZ_LABEL, QUIZ_LEVELS, QUIZ_SHARE_LABEL, QUIZ_THINK_SECONDS, RESCUE_ROUND, shuffledSetup, CUT_IN_COST, EXTRA_CARDS, FINAL_OPEN_ROUND, INITIAL_TABLES, ROUNDS, SCOUT_COST, SCOUT_NAME, START_DISTANCE, START_SCORE, SUBMIT_SECONDS, TEAM_IDS, distanceOf, type CardId, type ExtraCardId, type QuizLevel, type TeamId } from './deal/data';
+import { AGENDAS, CARDS, FINAL_AGENDA, PRACTICE_DAYS, quizFromRank, QUIZ_LABEL, QUIZ_LEVELS, QUIZ_SHARE_LABEL, QUIZ_THINK_SECONDS, RESCUE_ROUND, shuffledSetup, CUT_IN_COST, EXTRA_CARDS, FINAL_OPEN_ROUND, INITIAL_TABLES, ROUNDS, SCOUT_COST, SCOUT_NAME, START_DISTANCE, START_SCORE, SUBMIT_SECONDS, TEAM_IDS, distanceOf, type CardId, type ExtraCardId, type QuizLevel, type TeamId } from './deal/data';
 import { agendaGlyph, cardGlyph, glyph } from './deal/icons';
 import { agendaTitle, beginSubmit, canOpenRescue, createGame, finish, markQuiz, openRescue, quizQueue, ranking, rescueReward, resolveRound, revealNext, scout, settleRescue, startQuizTimer, startRound, type EngineState } from './deal/engine';
 import { deck, distanceLabel, feltTable, seaMap, type TableLook } from './deal/felt';
@@ -144,7 +144,7 @@ function exampleSea(kind: 'start' | 'order'): string {
     return `<div class="slide-sea">${seaMap([...TEAM_IDS], scores, { key: 'tutorial-start' })}</div>`;
   }
   // 고국에 가까운 순. B·C는 9해리 동점 → 전날 앞 순번이던 C가 뒤로
-  const dist: Record<TeamId, number> = { A: 4, B: 9, C: 9, D: 12, E: 15 };
+  const dist: Record<TeamId, number> = { A: 4, B: 9, C: 9, D: 12, E: 15, F: 17, G: 20 };
   const scores = Object.fromEntries(TEAM_IDS.map((t) => [t, START_DISTANCE + START_SCORE - dist[t]]));
   return `<div class="slide-sea">${seaMap([...TEAM_IDS], scores, { key: 'tutorial-order' })}</div>`;
 }
@@ -247,9 +247,9 @@ function popOnce(key: string): string {
 function rescueBanner(): string {
   const r = eng().pub.rescue!;
   const name = (t: TeamId) => esc(teamName(t));
-  // 도전 순서는 5위 → 4위 → 3위
+  // 도전 순서는 꼴찌부터 (7위 → 6위 → …)
   const challengers = [...r.candidates].reverse();
-  const place = (t: TeamId) => r.candidates.indexOf(t) + QUIZ_FROM_RANK;
+  const place = (t: TeamId) => r.candidates.indexOf(t) + quizFromRank(eng().pub.order.length);
   const yes = glyph('check-mark', 'quiz-ok');
   const no = glyph('cross-mark', 'quiz-no');
   const mark = (t: TeamId) => (r.phase === 'done' ? (r.rewards?.[t] ? yes : r.correct?.[t] === false ? no : '') : r.correct?.[t] === true ? yes : r.correct?.[t] === false ? no : '');
@@ -750,7 +750,7 @@ function rankView(): string {
     <div class="confetti">${Array.from({ length: 24 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
     <h1>${glyph('laurels-trophy', 'title-glyph')}최종 결과 · 고국과의 거리</h1>
     ${seaMap(rows.map((r) => r.team), Object.fromEntries(rows.map((r) => [r.team, r.score])), { key: 'final', goal: true, arrive: arrivedTeams() })}
-    <ol class="podium">${list}</ol>
+    <ol class="podium${rows.length >= 6 ? ' two' : ''}">${list}</ol>
     <blockquote class="closing">
       "${ROUNDS}일간의 험난한 항해가 모두 끝났습니다! 오늘 가장 먼저 귀환한 함대는 ${where}
       ${winners.map((w) => esc(teamName(w.team))).join(', ')}입니다! 축하드립니다!<br />
@@ -818,7 +818,7 @@ function credits(): string {
 /* ───────── 그리기 ───────── */
 
 function draw() {
-  // 튜토리얼 설명문은 A~E 함대 기준이라 이름 바꾸기를 적용하지 않음
+  // 튜토리얼 설명문은 A~G 함대 기준이라 이름 바꾸기를 적용하지 않음
   setTeamNames(mode === 'tutorial' ? {} : game.names);
   useSetup(game.engine?.setup);
   if (mode === 'tutorial') return render(app, tutorialView());
@@ -829,6 +829,7 @@ function draw() {
   render(app, gameView());
   tickTimer();
   fitSea();
+  fitLog();
 }
 
 /**
@@ -840,13 +841,31 @@ function fitSea() {
   const sea = app.querySelector<HTMLElement>('.arena ~ .sea');
   if (!sea) return;
   sea.style.fontSize = '';
-  const over = sea.getBoundingClientRect().bottom + window.scrollY + 8 - window.innerHeight;
+  const main = sea.closest('main');
+  const pad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+  const over = sea.getBoundingClientRect().bottom + window.scrollY + Math.max(8, pad) - window.innerHeight;
   if (over <= 0) return;
   const h = sea.offsetHeight;
   const size = parseFloat(getComputedStyle(sea).fontSize);
   sea.style.fontSize = `${(size * Math.max(0.7, (h - over) / h)).toFixed(2)}px`;
 }
 window.addEventListener('resize', fitSea);
+
+/** 항해 일지가 한 화면을 넘으면(함대가 많아 공격 이력이 길 때) 목록 전체를 그만큼 축소 (최소 60%) */
+function fitLog() {
+  const grid = app.querySelector<HTMLElement>('.agenda-reveal .reveal-grid');
+  if (!grid) return;
+  grid.style.zoom = '';
+  const main = grid.closest('main');
+  const pad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+  const doc = document.documentElement.scrollHeight;
+  if (doc <= window.innerHeight) return;
+  const top = grid.getBoundingClientRect().top + window.scrollY;
+  const h = doc - pad - top;
+  const room = window.innerHeight - pad - top;
+  grid.style.zoom = String(Math.max(0.6, room / h).toFixed(3));
+}
+window.addEventListener('resize', fitLog);
 
 function tickTimer() {
   const pub = game.engine?.pub;

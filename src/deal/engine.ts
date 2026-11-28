@@ -11,8 +11,8 @@ import {
   FINAL_AGENDA,
   FINAL_OPEN_ROUND,
   INITIAL_TABLES,
-  QUIZ_FROM_RANK,
   QUIZ_LEVELS,
+  quizFromRank,
   quizReward,
   QUIZ_THINK_SECONDS,
   RESCUE_ROUND,
@@ -266,12 +266,12 @@ export function computeOrder(pub: PublicState, rng: Rng): TeamId[] {
 export const canOpenRescue = (s: EngineState): boolean =>
   !s.setup?.practice && s.pub.round === RESCUE_ROUND && s.pub.stage === 'reveal' && s.pub.revealed >= s.pub.events.length && !s.pub.rescue;
 
-/** 구조선 등장: 고국에 가까운 순으로 3등 자리부터(3·4·5등) 퀴즈 기회. 거리가 같으면 공격 순서와 같게 오늘 먼저 공격한 함대가 뒤 */
+/** 구조선 등장: 고국에 가까운 순으로 아래 절반(7함대면 4~7등, quizFromRank) 퀴즈 기회. 거리가 같으면 공격 순서와 같게 오늘 먼저 공격한 함대가 뒤 */
 export function openRescue(state: EngineState): EngineState {
   if (!canOpenRescue(state)) return state;
   const next = structuredClone(state);
   const order = computeOrder({ ...next.pub, prevOrder: next.pub.order }, Math.random);
-  const candidates = order.slice(QUIZ_FROM_RANK - 1);
+  const candidates = order.slice(quizFromRank(order.length) - 1);
   const top = next.pub.teams[order[0]]!.score;
   const gap = Object.fromEntries(candidates.map((t) => [t, top - next.pub.teams[t]!.score]));
   next.pub.rescue = { phase: 'offer', candidates, level: {}, correct: {}, gap };
@@ -307,7 +307,7 @@ export function startQuizTimer(state: EngineState, team: TeamId | undefined, now
   return next;
 }
 
-/** 문제 공개 순서: 난도 하 → 중 → 상, 같은 난도면 도전 순서(5위 → 4위 → 3위) */
+/** 문제 공개 순서: 난도 하 → 중 → 상, 같은 난도면 도전 순서(꼴찌부터) */
 export function quizQueue(r: RescueState): TeamId[] {
   const challengers = [...r.candidates].reverse();
   const rank = (t: TeamId) => (r.level?.[t] ? QUIZ_LEVELS.indexOf(r.level[t]!) : QUIZ_LEVELS.length);

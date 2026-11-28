@@ -13,7 +13,7 @@ const rnd = () => {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
-const names: Partial<Record<TeamId, string>> = { A: '아킬레우스호', B: '헥토르의 방패', C: '페넬로페의 베틀', D: '텔레마코스', E: '키르케의 돼지들' };
+const names: Partial<Record<TeamId, string>> = { A: '아킬레우스호', B: '헥토르의 방패', C: '페넬로페의 베틀', D: '텔레마코스', E: '키르케의 돼지들', F: '세이렌의 노래', G: '이타카의 아들들' };
 
 function subsFor(s: EngineState): Partial<Record<TeamId, Submission>> {
   const open = s.pub.tables.map((t, i) => (t.agenda ? i + 1 : 0)).filter(Boolean);
@@ -59,15 +59,12 @@ for (let d = 1; d <= ROUNDS; d++) {
   if (d === RESCUE_ROUND) {
     s = openRescue(s);
     push('스핑크스 등장', s, { finalShown: true });
-    const [c3, c4, c5] = s.pub.rescue!.candidates;
-    s = markQuiz(s, c3, { level: 'high' });
-    s = markQuiz(s, c4, { level: 'mid' });
-    s = markQuiz(s, c5, { level: 'low' });
-    s = startQuizTimer(s, c5, Date.now());
+    const cands = s.pub.rescue!.candidates;
+    const lv = ['high', 'mid', 'low'] as const;
+    cands.forEach((t, i) => (s = markQuiz(s, t, { level: lv[i % 3] })));
+    s = startQuizTimer(s, cands[cands.length - 1], Date.now());
     push('스핑크스 난도 선택 + 타이머', s, { finalShown: true });
-    s = markQuiz(s, c3, { correct: true });
-    s = markQuiz(s, c4, { correct: true });
-    s = markQuiz(s, c5, { correct: false });
+    cands.forEach((t, i) => (s = markQuiz(s, t, { correct: i % 3 !== 2 })));
     s = startQuizTimer(s, undefined, 0);
     push('스핑크스 정답 체크', s, { finalShown: true });
     s = settleRescue(s);

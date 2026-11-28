@@ -80,7 +80,7 @@ export interface PublicState {
   rescue?: RescueState;
 }
 
-/** 구조선 퀴즈: 7일차 3·4·5등(candidates)이 난도(level)를 골라 퀴즈, 맞히면(correct) 전진(rewards). 모두 계속 항해 */
+/** 구조선 퀴즈: 7일차 아래 절반(7함대면 4~7등, candidates)이 난도(level)를 골라 퀴즈, 맞히면(correct) 전진(rewards). 모두 계속 항해 */
 export interface RescueState {
   phase: 'offer' | 'done';
   candidates: TeamId[];

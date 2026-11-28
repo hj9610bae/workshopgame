@@ -5,10 +5,12 @@ import type { RescueState, Submission } from './types';
 
 /** shuffle 이 원래 순서를 유지하도록 하는 난수 → 1라운드 순서 A,B,C,D,E */
 const keepOrder = () => 0.999;
+/** 규칙서 예시는 5함대 기준 (실제 게임은 TEAM_IDS 7함대) */
+const FIVE: TeamId[] = ['A', 'B', 'C', 'D', 'E'];
 const basic = (table: number): Submission => ({ table, card: 'basic', cutIn: 0 });
 
 function round1(): EngineState {
-  return beginSubmit(startRound(createGame(TEAM_IDS), keepOrder).state, 0);
+  return beginSubmit(startRound(createGame(FIVE), keepOrder).state, 0);
 }
 
 const scores = (s: EngineState) => Object.fromEntries(s.pub.teamIds.map((t) => [t, s.pub.teams[t]!.score]));
@@ -323,7 +325,7 @@ describe('아폴론의 예지 (스카우터)', () => {
 
 describe('최종 결전', () => {
   it('8일차 시작 시 4번 해역에 이타카의 최종 결전(12) 등장, 돌파되면 닫힘', () => {
-    let s = createGame(TEAM_IDS);
+    let s = createGame(FIVE);
     for (let r = 1; r < FINAL_OPEN_ROUND; r++) {
       s = resolveRound(beginSubmit(startRound(s, keepOrder).state, 0), {}).state;
     }
@@ -405,7 +407,7 @@ const QUIZ_LEVELS_OF = (r: RescueState, t: TeamId) => (['low', 'mid', 'high'] as
 describe('7일차 특별 이벤트: 스핑크스 (구조선 퀴즈)', () => {
   /** RESCUE_ROUND 공개가 끝난 상태. A가 1등, B가 2등, C·D·E는 같은 거리 */
   function day7(): EngineState {
-    let s = startRound(createGame(TEAM_IDS), keepOrder).state;
+    let s = startRound(createGame(FIVE), keepOrder).state;
     for (let d = 1; d < RESCUE_ROUND; d++) s = startRound(resolveRound(beginSubmit(s, 0), {}).state, keepOrder).state;
     s = resolveRound(beginSubmit(s, 0), {}).state;
     s.pub.revealed = s.pub.events.length;
@@ -414,7 +416,7 @@ describe('7일차 특별 이벤트: 스핑크스 (구조선 퀴즈)', () => {
     return s;
   }
 
-  it('7일차 공개가 끝난 뒤에만 열리고, 3·4·5등이 도전. 거리가 같으면 오늘 먼저 공격한 함대가 뒤 등수', () => {
+  it('7일차 공개가 끝난 뒤에만 열리고, 5함대면 3·4·5등이 도전. 거리가 같으면 오늘 먼저 공격한 함대가 뒤 등수', () => {
     const s = day7();
     expect(canOpenRescue(s)).toBe(true);
     expect(canOpenRescue({ ...s, pub: { ...s.pub, revealed: 0 } })).toBe(false);
@@ -424,6 +426,20 @@ describe('7일차 특별 이벤트: 스핑크스 (구조선 퀴즈)', () => {
     expect(o.pub.rescue).toEqual({ phase: 'offer', candidates: tied, level: {}, correct: {}, gap: { C: 10, D: 10, E: 10 } });
     expect(canOpenRescue(o)).toBe(false);
     expect(markQuiz(o, 'A', { level: 'low' })).toBe(o);
+  });
+
+  it('7함대면 아래 절반 4~7등이 도전', () => {
+    let s = startRound(createGame(TEAM_IDS), keepOrder).state;
+    for (let d = 1; d < RESCUE_ROUND; d++) s = startRound(resolveRound(beginSubmit(s, 0), {}).state, keepOrder).state;
+    s = resolveRound(beginSubmit(s, 0), {}).state;
+    s.pub.revealed = s.pub.events.length;
+    s.pub.teams.A!.score = 20;
+    s.pub.teams.B!.score = 18;
+    s.pub.teams.C!.score = 16;
+    const r = openRescue(s).pub.rescue!;
+    expect(TEAM_IDS).toHaveLength(7);
+    expect(r.candidates).toHaveLength(4);
+    expect(r.candidates).not.toContain('C');
   });
 
   it('보상 = 1등과의 차이 × ⅓ · ⅔ · 전부 (반올림, 최소 1해리)', () => {
