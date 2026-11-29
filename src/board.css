@@ -1838,7 +1838,9 @@ button.dot-btn.on {
   display: flex;
   align-items: center;
   gap: 28px;
-  padding: 12px 24px;
+  /* 2026-11-29 넓혀서 제목·타이머를 한 줄로 → 3·4함대의 큰 바다 지도(.sea.roomy)가 제출 화면에서도 줄지 않게 */
+  max-width: 1240px;
+  padding: 8px 24px;
   text-align: left;
 }
 
@@ -1869,7 +1871,7 @@ button.dot-btn.on {
 }
 
 .submit-guide .oracle {
-  margin: 8px 0 4px;
+  margin: 6px 0 2px;
   padding: 8px 14px;
 }
 
@@ -1979,7 +1981,29 @@ button.dot-btn.on {
 }
 
 .guide-example > p {
-  margin: 10px 0 0;
+  margin: 14px 0 0;
+}
+
+/* 오른쪽 대기열 아래(.rail): 칸 너비에 맞춤 */
+.rail .guide-example {
+  margin-top: 10px;
+}
+
+.rail .scroll {
+  width: auto;
+  margin: 0 8px;
+  padding: 12px 10px 10px;
+  font-size: 0.88rem;
+}
+
+.rail .scroll-form th {
+  width: auto;
+}
+
+.rail .scroll-form th,
+.rail .scroll-form td {
+  padding: 3px 2px;
+  white-space: nowrap;
 }
 
 /* 양피지 두루마리: 빛바랜 종이 + 위아래 말린 끝 */

@@ -410,9 +410,6 @@ function banner(): string {
         <p class="muted small">${tie}</p></div>`;
     }
     case 'submit': {
-      // 양피지 명령서 예시: 필수(함대·해역·무기)와 선택(순풍·추가 무기)을 나눠 보여 줌
-      const row = (label: string, value: string, need: boolean) =>
-        `<tr class="${need ? 'need' : 'opt'}"><th>${label}</th><td>${value}</td><td><em>${need ? '필수' : '선택'}</em></td></tr>`;
       return `<div class="banner calm submit-guide">
         <div class="guide-main">
           <h2 class="guide-title"><span class="when-open">${glyph('scroll-unfurled')} 항해 명령서 작성 가이드</span><span class="when-over">${glyph('hourglass')} 제출 시간 종료! 밀서를 제출하세요</span></h2>
@@ -423,19 +420,6 @@ function banner(): string {
             <span class="oracle-cost">${SCOUT_COST}해리 후퇴</span>
           </div>
           <p class="muted">${done}/${pub.order.length}함대 입력 완료</p>
-        </div>
-        <div class="guide-example">
-          <div class="scroll">
-            <div class="scroll-head">항해 명령서</div>
-            <table class="scroll-form">
-              ${row('함대명', 'A 함대', true)}
-              ${row('선택 해역', '2번 해역', true)}
-              ${row('제출 무기', `${CARDS.basic.name} (기본)`, true)}
-              ${row('순풍 아이템', '1번째', false)}
-              ${row('추가 무기', '특수 무기명 · 3번 해역', false)}
-            </table>
-          </div>
-          <p class="muted small">순풍·추가 무기는 쓸 때만 적어요</p>
         </div>
       </div>`;
     }
@@ -507,10 +491,30 @@ function gameView(): string {
         <div class="felt-tables cols-${shown.length}" style="--cols:${shown.length}">${tables}</div>
         ${banner()}
       </section>
-      <aside class="rail">${deck(eventQueue())}</aside>
+      <aside class="rail">${deck(eventQueue())}${pub.stage === 'submit' ? orderSheet() : ''}</aside>
     </div>
     ${seaMap(pub.order, quizToday() ? quizScores() : snap.scores, seatLook())}
     ${showDock() ? dock() : ''}`;
+}
+
+/** 제출 시간에 오른쪽 대기열 아래에 두는 양피지 명령서 예시: 필수(함대·해역·무기)와 선택(순풍·추가 무기)을 나눠 보여 줌.
+ *  2026-11-29 제출 안내 배너에서 옮김 → 배너가 낮아져 바다 지도가 제출 화면에서도 줄지 않음 */
+function orderSheet(): string {
+  const row = (label: string, value: string, need: boolean) =>
+    `<tr class="${need ? 'need' : 'opt'}"><th>${label}</th><td>${value}</td><td><em>${need ? '필수' : '선택'}</em></td></tr>`;
+  return `<div class="guide-example">
+      <div class="scroll">
+        <div class="scroll-head">항해 명령서</div>
+        <table class="scroll-form">
+          ${row('함대명', 'A 함대', true)}
+          ${row('선택 해역', '2번 해역', true)}
+          ${row('제출 무기', `${CARDS.basic.name} (기본)`, true)}
+          ${row('순풍 아이템', '1번째', false)}
+          ${row('추가 무기', '특수 무기명 · 3번 해역', false)}
+        </table>
+      </div>
+      <p class="muted small">순풍·추가 무기는 쓸 때만 적어요</p>
+    </div>`;
 }
 
 /** 공개 연출 중에는 대기열도 그 사건 시점으로 (아직 공개 안 된 합의가 드러나지 않게) */
