@@ -163,6 +163,8 @@ export const distanceLabel = (d: number): string => (d < 0 ? `내륙 ${-d}해리
  */
 /** 이 수 이상의 함대면 바다 지도를 촘촘하게(한 줄 = 핀 + 왼쪽 말풍선). 7함대도 1920×1080 한 화면에 들어가게 */
 const DENSE_ROWS = 6;
+/** 이 수 이하의 함대면 바다 지도를 크게(글자·줄 높이). 아래 빈 공간을 채우고, 넘치는 화면은 board.ts fitSea 가 줄임 */
+const ROOMY_ROWS = 4;
 
 export function seaMap(order: TeamId[], scores: Partial<Record<TeamId, number>>, look: SeatLook = {}): string {
   const key = look.key ?? 'game';
@@ -184,7 +186,8 @@ export function seaMap(order: TeamId[], scores: Partial<Record<TeamId, number>>,
   const ticks: string[] = [];
   for (let v = Math.ceil(lo / step) * step; v < hi; v += step) {
     // 결승선 왼쪽(왕궁 그림 밑)의 눈금은 그리지 않음
-    if (v !== 0 && !(look.goal && x(v) < GOAL_X + 1)) ticks.push(`<span class="sea-tick${v < 0 ? ' land' : ''}" style="--x:${x(v).toFixed(2)}%"><small>${v > 0 ? `${v}해리` : v}</small></span>`);
+    // 오른쪽 끝에 너무 붙은 눈금은 글자가 지도 밖으로 잘려서 생략
+    if (v !== 0 && x(v) < 96 && !(look.goal && x(v) < GOAL_X + 1)) ticks.push(`<span class="sea-tick${v < 0 ? ' land' : ''}" style="--x:${x(v).toFixed(2)}%"><small>${v > 0 ? `${v}해리` : v}</small></span>`);
   }
   const ships = order
     .map((t, i) => {
@@ -226,7 +229,7 @@ export function seaMap(order: TeamId[], scores: Partial<Record<TeamId, number>>,
         <b>이타카 왕궁</b><small>${glyph('checkered-flag', 'inline')}결승선</small>
       </div>`
     : '';
-  return `<section class="sea${look.goal ? ' has-goal' : ''}${dense ? ' dense' : ''}" style="--rows:${order.length};--port:${port.toFixed(2)}%">
+  return `<section class="sea${look.goal ? ' has-goal' : ''}${dense ? ' dense' : ''}${order.length <= ROOMY_ROWS ? ' roomy' : ''}" style="--rows:${order.length};--port:${port.toFixed(2)}%">
     <div class="sea-waves" aria-hidden="true"></div>
     <div class="sea-land"><span>${glyph('greek-temple', 'inline')}이타카</span></div>
     ${goal}
