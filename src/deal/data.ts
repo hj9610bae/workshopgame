@@ -2,6 +2,9 @@
 
 export const TEAM_IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 export type TeamId = (typeof TEAM_IDS)[number];
+/** 표지 화면에서 처음 체크해 두는 함대 수 (2026-11-29 7명 워크샵: 3함대 2·2·3명). 표지에서 더 체크하면 최대 7함대 */
+export const DEFAULT_TEAM_COUNT = 3;
+export const DEFAULT_TEAMS: TeamId[] = TEAM_IDS.slice(0, DEFAULT_TEAM_COUNT);
 
 /** 10일간의 항해 */
 export const ROUNDS = 10;

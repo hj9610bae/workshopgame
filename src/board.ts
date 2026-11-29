@@ -4,7 +4,7 @@
  */
 import './style.css';
 import './board.css';
-import { AGENDAS, CARDS, FINAL_AGENDA, PRACTICE_DAYS, quizFromRank, QUIZ_LABEL, QUIZ_LEVELS, QUIZ_SHARE_LABEL, QUIZ_THINK_SECONDS, RESCUE_ROUND, shuffledSetup, CUT_IN_COST, EXTRA_CARDS, FINAL_OPEN_ROUND, INITIAL_TABLES, ROUNDS, SCOUT_COST, SCOUT_NAME, START_DISTANCE, START_SCORE, SUBMIT_SECONDS, TEAM_IDS, distanceOf, type CardId, type ExtraCardId, type QuizLevel, type TeamId } from './deal/data';
+import { AGENDAS, CARDS, FINAL_AGENDA, PRACTICE_DAYS, quizFromRank, QUIZ_LABEL, QUIZ_LEVELS, QUIZ_SHARE_LABEL, QUIZ_THINK_SECONDS, RESCUE_ROUND, shuffledSetup, CUT_IN_COST, EXTRA_CARDS, FINAL_OPEN_ROUND, INITIAL_TABLES, ROUNDS, SCOUT_COST, SCOUT_NAME, START_DISTANCE, START_SCORE, SUBMIT_SECONDS, TEAM_IDS, DEFAULT_TEAMS, distanceOf, type CardId, type ExtraCardId, type QuizLevel, type TeamId } from './deal/data';
 import { agendaGlyph, cardGlyph, glyph } from './deal/icons';
 import { agendaTitle, beginSubmit, canOpenRescue, createGame, finish, markQuiz, openRescue, quizQueue, ranking, rescueReward, resolveRound, revealNext, scout, settleRescue, startQuizTimer, startRound, type EngineState } from './deal/engine';
 import { deck, distanceLabel, feltTable, seaMap, type TableLook } from './deal/felt';
@@ -33,7 +33,7 @@ if (isConsole) document.body.classList.add('console');
 
 let game: LocalGame = loadGame();
 let mode: 'home' | 'tutorial' | 'game' = isConsole || game.engine ? 'game' : 'home';
-let picked = new Set<TeamId>(TEAM_IDS);
+let picked = new Set<TeamId>(DEFAULT_TEAMS);
 /** 한 화면 진행일 때 입력 패널을 펼쳤는지 (닫혀 있으면 제출 내용이 화면에 안 나옴) */
 let inputOpen = false;
 let scoutShown: (ScoutResult & { team: TeamId }) | null = null;
@@ -139,14 +139,16 @@ function tutorialView(): string {
 
 /** 설명용 바다 지도. start: 모두 트로이 전장(출발 거리)에서 출발 / order: 거리가 제각각인 공격 순서 예시 */
 function exampleSea(kind: 'start' | 'order'): string {
+  // 표지에서 고른 함대만 (없으면 기본 함대)
+  const teams = picked.size ? TEAM_IDS.filter((t) => picked.has(t)) : DEFAULT_TEAMS;
   if (kind === 'start') {
-    const scores = Object.fromEntries(TEAM_IDS.map((t) => [t, START_SCORE]));
-    return `<div class="slide-sea">${seaMap([...TEAM_IDS], scores, { key: 'tutorial-start' })}</div>`;
+    const scores = Object.fromEntries(teams.map((t) => [t, START_SCORE]));
+    return `<div class="slide-sea">${seaMap(teams, scores, { key: 'tutorial-start' })}</div>`;
   }
   // 고국에 가까운 순. B·C는 9해리 동점 → 전날 앞 순번이던 C가 뒤로
   const dist: Record<TeamId, number> = { A: 4, B: 9, C: 9, D: 12, E: 15, F: 17, G: 20 };
-  const scores = Object.fromEntries(TEAM_IDS.map((t) => [t, START_DISTANCE + START_SCORE - dist[t]]));
-  return `<div class="slide-sea">${seaMap([...TEAM_IDS], scores, { key: 'tutorial-order' })}</div>`;
+  const scores = Object.fromEntries(teams.map((t) => [t, START_DISTANCE + START_SCORE - dist[t]]));
+  return `<div class="slide-sea">${seaMap(teams, scores, { key: 'tutorial-order' })}</div>`;
 }
 
 function stopAutoplay() {
@@ -961,7 +963,7 @@ function act(action: string, el: HTMLElement) {
       if (game.engine && !isPractice() && game.engine.pub.stage !== 'final' && !confirm('진행 중인 실제 항해를 지우고 연습 항해를 시작할까요?')) return;
       stopAutoplay();
       const teams = TEAM_IDS.filter((t) => picked.has(t));
-      const step = startRound(createGame(teams.length ? teams : TEAM_IDS, practiceSetup()));
+      const step = startRound(createGame(teams.length ? teams : DEFAULT_TEAMS, practiceSetup()));
       mode = 'game';
       inputOpen = false;
       return save({ ...emptyGame(game.names), engine: step.state, log: logNotes(step) });

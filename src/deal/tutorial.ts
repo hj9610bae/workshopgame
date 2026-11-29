@@ -65,14 +65,14 @@ const panel = (inner: string, caption: string, cls = '') => `<figure class="scen
 const [lotus, wind] = INITIAL_TABLES;
 const nextInQueue = QUEUE[0];
 
-/** ①: 바람 자루(3)를 C −2(남은 생명력 비공개) → D −2로 돌파, 넘친 1은 소멸 */
+/** ①: 바람 자루(3)를 B −2(남은 생명력 비공개) → C −2로 돌파, 넘친 1은 소멸 */
 const sceneOverkill = (): string =>
   `<div class="scene">
     ${panel(card(wind), '2번 해역')}
-    ${step(`1번째 · C함대<br>${cardGlyph('basic', 'inline')}단검 −2`)}
+    ${step(`1번째 · B함대<br>${cardGlyph('basic', 'inline')}단검 −2`)}
     ${panel(card(wind, '?'), '남은 생명력은 <b>비공개</b>', 'mystery')}
-    ${step(`2번째 · D함대<br>${cardGlyph('basic', 'inline')}단검 −2`)}
-    ${panel(`<div class="scene-burst"><b>돌파!</b><span>D함대 ${AGENDAS[wind].demand}해리 전진</span><span>${cardGlyph(LOOT[wind]!, 'inline')}${CARDS[LOOT[wind]!].name} 획득</span></div>`, '넘친 공격력 1은 <b>소멸</b>')}
+    ${step(`2번째 · C함대<br>${cardGlyph('basic', 'inline')}단검 −2`)}
+    ${panel(`<div class="scene-burst"><b>돌파!</b><span>C함대 ${AGENDAS[wind].demand}해리 전진</span><span>${cardGlyph(LOOT[wind]!, 'inline')}${CARDS[LOOT[wind]!].name} 획득</span></div>`, '넘친 공격력 1은 <b>소멸</b>')}
   </div>`;
 
 /** ②: A가 1번 해역 로투스를 돌파 → 마지막 공격 함대 공개 → 대기열 맨 위가 1번 해역으로 → 뒤 순서 B는 새 역경을 공격 */
@@ -177,8 +177,8 @@ export const INTRO_SLIDES: Slide[] = [
       </div>
       <div class="cut-example">
         <p><b>2함대 이상 같은 자리를 원하면?</b> <b>고국에서 먼 함대</b>가 그 자리, 밀린 함대는 <b>바로 다음 빈자리</b>. (같으면 원래 순번이 앞인 함대) 순풍을 쓰지 않은 함대는 남은 자리를 원래 순서대로 채운다. 밀려도 ${CUT_IN_COST}해리 후퇴는 그대로!</p>
-        <p class="muted">예) 원래 순서 A(11해리) · B(13) · C(15) · D(16) · E(17)에서 D·E가 모두 "1번째" 신청<br>
-          → 더 먼 E가 1번째, D는 2번째 → <b>E → D → A → B → C</b></p>
+        <p class="muted">예) 원래 순서 A(11해리) · B(13) · C(15)에서 B·C가 모두 "1번째" 신청<br>
+          → 더 먼 C가 1번째, B는 2번째 → <b>C → B → A</b></p>
       </div>`,
   },
   {

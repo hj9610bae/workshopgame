@@ -280,12 +280,20 @@ describe('제피로스의 순풍 (새치기)', () => {
     expect(state.pub.order).toEqual(['C', 'D', 'A', 'B', 'E']);
   });
 
-  it('설명 슬라이드 예시: D·E가 모두 1번째 → E → D → A → B → C, 둘 다 −2', () => {
+  it('5함대: D·E가 모두 1번째 → E → D → A → B → C, 둘 다 −2', () => {
     const s = round1();
     Object.assign(s.pub.teams, { A: { score: 14, deals: 0 }, B: { score: 12, deals: 0 }, D: { score: 9, deals: 0 }, E: { score: 8, deals: 0 } });
     const { state } = resolveRound(s, { D: { ...basic(4), cutIn: 1 }, E: { ...basic(4), cutIn: 1 } });
     expect(state.pub.order).toEqual(['E', 'D', 'A', 'B', 'C']);
     expect(state.pub.teams.E!.score).toBe(6);
+  });
+
+  it('설명 슬라이드 예시 (3함대): B·C가 모두 1번째 → C → B → A, 둘 다 −2', () => {
+    const s = beginSubmit(startRound(createGame(['A', 'B', 'C']), keepOrder).state, 0);
+    Object.assign(s.pub.teams, { A: { score: 14, deals: 0 }, B: { score: 12, deals: 0 }, C: { score: 10, deals: 0 } });
+    const { state } = resolveRound(s, { B: { ...basic(3), cutIn: 1 }, C: { ...basic(3), cutIn: 1 } });
+    expect(state.pub.order).toEqual(['C', 'B', 'A']);
+    expect(state.pub.teams.C!.score).toBe(8);
   });
 
   it('순서가 그대로면 새 순서를 싣지 않음', () => {
