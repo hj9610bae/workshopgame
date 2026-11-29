@@ -167,8 +167,10 @@ const DENSE_ROWS = 6;
 export function seaMap(order: TeamId[], scores: Partial<Record<TeamId, number>>, look: SeatLook = {}): string {
   const key = look.key ?? 'game';
   const dist = order.map((t) => distanceOf(scores[t] ?? 0));
-  const near = Math.min(0, ...dist);
-  const far = Math.max(0, ...dist);
+  // 항적 시작점(직전 자리 = 거리 + 변화량)도 지도 안에 들어오게 (스핑크스처럼 맨 뒤 함대가 크게 전진하면 항적이 오른쪽 밖으로 나갔음)
+  const wakeFrom = order.map((t, i) => dist[i] + (look.deltas?.[t] ?? 0));
+  const near = Math.min(0, ...dist, ...wakeFrom);
+  const far = Math.max(0, ...dist, ...wakeFrom);
   const span = Math.max(far - near, 6);
   const hi = far + Math.max(1.5, span * 0.1);
   // 결승선이 있으면 가장 안쪽 함대도 결승선보다 오른쪽(지도의 약 20% 이후)에 오도록 내륙을 넓힘
