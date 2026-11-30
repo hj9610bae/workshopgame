@@ -7,13 +7,14 @@
  *   rescue: 구조선 hidden event (7일차 종료 후 한 함대를 목적지 거리로, 8~10일차 불참). 같은 난수로 '안 탐'·'탐'을 갈라 비교
  *   quiz-order: 확정안에서 8일차 공격 순서 변화의 효과만 따로 (순서를 퀴즈 전 거리로 고정한 경우와 비교)
  *   start : 초기 출발 거리 (실제 진행 그대로 10일 + 7일차 스핑크스 퀴즈). 최종 1등이 전진한 거리 분포 → 1등이 내륙 3~7해리에 오는 출발 거리
+ *   seven [판수] [함대 수=7] [all|ai] [추가 역경 수 목록]: 7함대 개인전, 특수 무기를 얻으면 다음 날 바로 사용(all) → 역경을 몇 개 더 넣어야 해역이 비지 않는지
  *   quiz  : 구조선 퀴즈안 (7일차 종료 후 3·4·5등이 퀴즈, 맞히면 N해리 전진, 계속 참여). 난도(정답률)·보상·제약 조합 비교
  * AI: 남은 생명력을 노이즈(σ1.5) 섞어 추정, 쓰러뜨릴 수 있어 보이는 큰 역경을 노리고 아니면 보상/남은 비율이 큰 역경을 깎음.
  *     화살은 6 이하로 보이는 큰 역경에, 투척 창은 가장 큰 역경에, 쇠사슬은 얻자마자, 삼지창은 가끔. 순풍은 드물게(맨 뒤로).
  * v3.3부터 data.ts 기준 배치가 22개라 '지금'·'역경 +4' 이름의 변형은 v3.2(18개) 때 결과와 기준이 다름 (2026-10-20 결과는 docs/progress.md).
  * 추가 역경은 id 100+로 대기열 중간에 끼워 넣음. 4번 해역 개시일(FINAL_OPEN_ROUND)은 data.ts 값 그대로.
  */
-import { AGENDAS, CARDS, FINAL_AGENDA, LOOT_ORDER, SETUP, START_DISTANCE, START_SCORE, TEAM_IDS, shuffledSetup, type SpecialCardId, type Setup, type TeamId } from '../src/deal/data';
+import { AGENDAS, CARDS, FINAL_AGENDA, LOOT_ORDER, QUIZ_LEVELS, SETUP, distanceOf, quizFromRank, quizReward, START_DISTANCE, START_SCORE, TEAM_IDS, shuffledSetup, type SpecialCardId, type Setup, type TeamId } from '../src/deal/data';
 import { beginSubmit, createGame, ranking, resolveRound, startRound, type EngineState } from '../src/deal/engine';
 import type { Submission } from '../src/deal/types';
 
@@ -29,6 +30,9 @@ const rnd = () => {
 const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(2 * Math.PI * rnd());
 const SIGMA = 1.5;
 const DAYS = 10;
+
+/** true면 특수 무기를 얻은 다음 날 바로 씀 (seven 모드: '특수 무기를 모두 사용한다는 가정') */
+let useAll = false;
 
 const EXTRA_LOOT: SpecialCardId[] = ['blitz', 'practice', 'blitz', 'promo', 'blitz', 'practice', 'blitz'];
 
@@ -111,22 +115,25 @@ function decide(s: EngineState, setup: Setup, d: number, skip: ReadonlySet<TeamI
     let card: Submission['card'] = 'basic';
     let killable = open.filter((i) => e(i) <= (weak.has(t) ? WEAK_POWER : strongTeams.has(t) ? STRONG_POWER : 2)).sort((a, b) => reward(b) - reward(a));
     if (!killable.length && h.blitz > 0) {
-      const k = open.filter((i) => e(i) <= 6 && (reward(i) >= 5 || last)).sort((a, b) => reward(b) - reward(a));
+      const k = open.filter((i) => e(i) <= 6 && (reward(i) >= 5 || last || useAll)).sort((a, b) => reward(b) - reward(a));
       if (k.length) {
         killable = k;
+        card = 'blitz';
+      } else if (useAll) {
+        killable = [...open].sort((a, b) => reward(b) - reward(a));
         card = 'blitz';
       }
     }
     let table: number;
     if (killable.length && rnd() < 0.8) table = killable[0];
     else table = open.map((i) => [i, reward(i) / e(i) + rnd() * 0.8] as const).sort((a, b) => b[1] - a[1])[0][0];
-    if (h.practice > 0 && (last || rnd() < 0.5)) {
+    if (h.practice > 0 && card !== 'blitz' && (last || useAll || rnd() < 0.5)) {
       card = 'practice';
       table = [...open].sort((a, b) => reward(b) - reward(a))[0];
     }
     const sub: Submission = { table: table + 1, card, cutIn: 0 };
     if (h.promo > 0) sub.extra = { card: 'promo', table: [...open].sort((a, b) => reward(b) - reward(a))[0] + 1 };
-    else if (h.hold > 0 && (last || rnd() < 0.4)) {
+    else if (h.hold > 0 && (last || useAll || rnd() < 0.4)) {
       const o = open.filter((i) => i !== table);
       if (o.length) sub.extra = { card: 'hold', table: o[0] + 1 };
     }
@@ -706,6 +713,75 @@ if (mode === 'quiz') {
   plans.push({ name: '모두 정답 차등 2·3·4해리', p: 1, reward: [2, 3, 4] });
   plans.push({ name: '중(60%) 차등 3·4·5해리', p: 0.6, reward: [3, 4, 5] });
   quizSim(Number(process.argv[3] ?? 2000), plans);
+  process.exit(0);
+}
+/* ───── 7함대 개인전 (2026-11-30): 특수 무기를 모두 쓴다고 가정하고 역경을 몇 개 더 넣어야 해역이 비지 않는지 ───── */
+/** 추가 역경 생명력 (중 구간, 기존 중 구간 4~6 평균과 비슷하게) */
+const SEVEN_EXTRA = [5, 4, 6, 5, 5, 4, 6, 5, 5, 6, 4, 5];
+function sevenSetup(extra: number): Setup {
+  const demand = { ...SETUP.demand };
+  const extraIds = Array.from({ length: extra }, (_, k) => {
+    const id = 100 + k;
+    AGENDAS[id] = { id, icon: '?', title: `추가${k}`, topic: '', demand: SEVEN_EXTRA[k % SEVEN_EXTRA.length], tier: 'mid' };
+    demand[id] = AGENDAS[id].demand;
+    return id;
+  });
+  const base = [...SETUP.tables, ...SETUP.queue, ...extraIds];
+  const ids = (['low', 'mid', 'high'] as const).flatMap((tier) => shuffle(base.filter((id) => AGENDAS[id].tier === tier)));
+  return { tables: ids.slice(0, 3), queue: ids.slice(3), demand, loot: Object.fromEntries(ids.slice(0, LOOT_ORDER.length).map((id, i) => [id, LOOT_ORDER[i]])) };
+}
+function sevenSim(n: number, teamCount: number, extras: number[]) {
+  const teams = TEAM_IDS.slice(0, teamCount);
+  const levels = [0.9, 0.6, 0.3];
+  console.log(`\n■ ${teamCount}함대 · 특수 무기 ${LOOT_ORDER.length}장 ${useAll ? '얻으면 바로 모두 사용' : 'AI 판단으로 사용'} (${n}판, 구간 안 무작위 배치, 7일차 스핑크스 포함)`);
+  for (const extra of extras) {
+    const emptyFrom: number[] = [], emptySlots: number[] = [], empty10: number[] = [], slain10: number[] = [], fin: boolean[] = [], zero: number[] = [];
+    const unused: number[] = [], lootLeft: number[] = [], lead5: boolean[] = [], low7: boolean[] = [], d1: number[] = [], dLast: number[] = [];
+    for (let g = 0; g < n; g++) {
+      const setup = sevenSetup(extra);
+      let s: EngineState = createGame(teams, setup);
+      let firstEmpty = 0, slots = 0, l5: TeamId | undefined, o7: TeamId[] = [];
+      for (let d = 1; d <= DAYS; d++) {
+        s = beginSubmit(startRound(s, rnd).state, 0);
+        const empty = s.pub.tables.slice(0, 3).filter((t) => !t.agenda).length;
+        if (empty && !firstEmpty) firstEmpty = d;
+        slots += empty;
+        if (d === DAYS) empty10.push(empty);
+        s = resolveRound(s, decide(s, setup, d)).state;
+        if (d === 5) l5 = ranking(s.pub)[0].team;
+        if (d === RESCUE_DAY) {
+          const r = ranking(s.pub);
+          o7 = r.map((x) => x.team);
+          const top = r[0].score;
+          for (const t of o7.slice(quizFromRank(teamCount) - 1)) {
+            const k = Math.floor(rnd() * 3);
+            if (rnd() < levels[k]) s.pub.teams[t]!.score += quizReward(top - s.pub.teams[t]!.score, QUIZ_LEVELS[k]);
+          }
+        }
+      }
+      const done = s.pub.tables.flatMap((t) => t.done ?? []).map((x) => x.agenda);
+      const r = ranking(s.pub);
+      emptyFrom.push(firstEmpty);
+      emptySlots.push(slots);
+      slain10.push(done.length);
+      fin.push(done.includes(FINAL_AGENDA));
+      zero.push(teams.filter((t) => !s.pub.teams[t]!.deals).length);
+      unused.push(teams.reduce((a, t) => a + Object.values(s.hands[t]!).reduce((x, y) => x + y, 0), 0));
+      lootLeft.push(Object.keys(setup.loot).map(Number).filter((id) => !done.includes(id)).length);
+      lead5.push(r[0].team === l5);
+      low7.push(o7.slice(quizFromRank(teamCount) - 1).includes(r[0].team));
+      d1.push(distanceOf(r[0].score));
+      dLast.push(distanceOf(r[r.length - 1].score));
+    }
+    const total = 22 + extra;
+    console.log(`  역경 +${String(extra).padStart(2)} (${total}개): 해역 빈 판 ${pct(emptyFrom.map((x) => x > 0)).padStart(4)} · 빈칸 시작 평균 ${f(mean(emptyFrom.filter(Boolean)))}일차 · 빈 해역-일 ${f(mean(emptySlots))} · 10일차 빈 해역 ${mean(empty10).toFixed(2)} · 돌파 ${f(mean(slain10))}/${total} · 최종 결전 ${pct(fin)}`);
+    console.log(`  ${''.padEnd(16)} 못 쓴 무기 ${mean(unused).toFixed(2)}장 · 안 나온 전리품 ${mean(lootLeft).toFixed(2)}장 · 돌파 0회 함대 ${mean(zero).toFixed(2)}개 · 5일차 선두 우승 ${pct(lead5)} · 7일차 아래 절반 우승 ${pct(low7)} · 최종 1등 ${f(mean(d1))}해리 · 꼴찌 ${f(mean(dLast))}해리`);
+  }
+}
+if (mode === 'seven') {
+  useAll = process.argv[5] !== 'ai';
+  const extras = (process.argv[6] ?? '0,2,4,6,8,10').split(',').map(Number);
+  sevenSim(Number(process.argv[3] ?? 2000), Number(process.argv[4] ?? 7), extras);
   process.exit(0);
 }
 if (mode === 'rescue') {

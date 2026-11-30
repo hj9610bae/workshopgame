@@ -150,10 +150,11 @@ export const FINAL_AGENDA = 18;
 
 /**
  * 전리품(특수 무기)은 역경과 따로 정하고, 해역에 오르는 순서대로 앞쪽 역경에 하나씩 붙임. 역경 카드에 무기 이름까지 공개.
- * 5장 = [하] 구간 5개. (2026-11-06 10장으로 늘렸다가 2026-11-07 사용자 요청으로 5장으로 되돌림:
- * 시뮬레이션에서 10장은 앞선 함대가 더 많이 가져가 역전이 오히려 줄었음, scripts/balance-sim.ts comeback)
+ * 7장 = [하] 구간 5개 + [중] 앞 2개. (2026-11-06 10장으로 늘렸다가 2026-11-07 사용자 요청으로 5장으로 되돌림:
+ * 시뮬레이션에서 10장은 앞선 함대가 더 많이 가져가 역전이 오히려 줄었음, scripts/balance-sim.ts comeback.
+ * 2026-11-30 사용자 요청으로 쇠사슬 2장 추가 → 7장)
  */
-export const LOOT_ORDER: SpecialCardId[] = ['promo', 'hold', 'blitz', 'blitz', 'practice'];
+export const LOOT_ORDER: SpecialCardId[] = ['promo', 'hold', 'blitz', 'blitz', 'practice', 'hold', 'hold'];
 export const LOOT: Partial<Record<number, SpecialCardId>> = Object.fromEntries(
   [...INITIAL_TABLES, ...QUEUE].slice(0, LOOT_ORDER.length).map((id, i) => [id, LOOT_ORDER[i]]),
 );

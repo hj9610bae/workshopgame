@@ -10,7 +10,7 @@
 - 진행 방식 두 가지
   - **현장 진행(`board.html`, 기본)**: 프로젝터 한 화면만 쓰고, 진행자 한 명이 포스트잇을 받아 입력(1인 진행, 큐시트 `docs/cuesheet.md`). 서버 없이 localStorage에 저장. `?console`로 연 진행자 창과 storage 이벤트로 동기화. 항해 설명·연습 항해(튜토리얼) 포함
   - **폰 제출(`host.html` + `play.html`)**: **현장에서 쓰지 않기로 함** (2026-10-15). 공용 코드가 컴파일되게만 유지하고 새 기능·컨셉 변경은 넣지 않음 (교섭 문구가 남아 있음)
-- 함대 최대 7개 A~G(`TEAM_IDS`). 표지 기본 체크는 3함대(`DEFAULT_TEAMS`, 2026-11-29 7명 워크샵용). 항해 설명 예시 지도는 표지에서 고른 함대만. 엔진 테스트의 규칙서 예시는 5함대 `FIVE`. 10일(`ROUNDS`), 역경 22개(최종 결전 포함). 실제 게임은 출항 때 `shuffledSetup()`(구간 하·중·상 안에서만 섞고 처음 5개에 전리품 `LOOT_ORDER`)을 `EngineState.setup`에 저장. `SETUP`은 테스트·설명 예시용 기준 배치. 연습 항해는 `Setup.practice`.
+- 함대 최대 7개 A~G(`TEAM_IDS`). 표지 기본 체크는 3함대(`DEFAULT_TEAMS`, 2026-11-29 7명 워크샵용). 항해 설명 예시 지도는 표지에서 고른 함대만. 엔진 테스트의 규칙서 예시는 5함대 `FIVE`. 10일(`ROUNDS`), 역경 22개(최종 결전 포함). 실제 게임은 출항 때 `shuffledSetup()`(구간 하·중·상 안에서만 섞고 처음 7개에 전리품 `LOOT_ORDER`, 2026-11-30 쇠사슬 2장 추가)을 `EngineState.setup`에 저장. `SETUP`은 테스트·설명 예시용 기준 배치. 연습 항해는 `Setup.practice`.
 - 최종 결전은 `FINAL_OPEN_ROUND`(8일차) 순서 발표 때 4번 해역. 그 전엔 4번 해역을 화면·입력 패널에 그리지 않음(`board.ts` `visibleTables`)
 - 스핑크스(구조선 퀴즈) hidden event: `RESCUE_ROUND`(7일차) 공개 뒤 `openRescue`(아래 절반 `quizFromRank`: 7함대 4~7등, 동점은 computeOrder 규칙) → `markQuiz`(함대가 고른 난도·정답) · `startQuizTimer`(`QUIZ_THINK_SECONDS`) → `settleRescue`(`pub.rescue.rewards`, 보상 = 등장 때 1등과의 차이 `pub.rescue.gap` × `QUIZ_SHARE` 하⅓·중⅔·상 전부, 최소 1, `rescueReward`, 오답 벌칙 없음). 모두 계속 항해. 문제 순서 `quizQueue`(하부터). 1~7일차 화면·버튼에 4번 해역 예고 금지
 - 점수: 엔진 `score`는 v2.4 주도권 그대로(시작 10, 높을수록 좋음). 화면은 `distanceOf(score)` = 고국과의 거리(시작 `START_DISTANCE` 30해리, 낮을수록 좋음. 2026-10-23 시뮬레이션으로 15 → 30). 돌파 보상 = `Setup.demand`(처음 생명력)
