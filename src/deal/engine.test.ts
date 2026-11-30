@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL_AGENDA, FINAL_OPEN_ROUND, QUIZ_THINK_SECONDS, RESCUE_ROUND, ROUNDS, START_DISTANCE, TEAM_IDS, distanceOf, type TeamId } from './data';
+import { FINAL_AGENDA, SETUP, FINAL_OPEN_ROUND, QUIZ_THINK_SECONDS, RESCUE_ROUND, ROUNDS, START_DISTANCE, TEAM_IDS, distanceOf, type TeamId } from './data';
 import { beginSubmit, canOpenRescue, createGame, finish, markQuiz, openRescue, quizQueue, ranking, rescueReward, resolveRound, scout, settleRescue, startQuizTimer, startRound, type EngineState } from './engine';
 import type { RescueState, Submission } from './types';
 
@@ -7,10 +7,18 @@ import type { RescueState, Submission } from './types';
 const keepOrder = () => 0.999;
 /** 규칙서 예시는 5함대 기준 (실제 게임은 TEAM_IDS 7함대) */
 const FIVE: TeamId[] = ['A', 'B', 'C', 'D', 'E'];
+/**
+ * 테스트 배치: 기준 배치(SETUP)에 2026-11-30 이전 생명력(최종 결전 외 모두 1 낮음)을 씀.
+ * 아래 시나리오가 그 값으로 짜여 있어서 고정해 둠 (규칙 동작 검사용, 실제 생명력은 data.ts)
+ */
+const EXAMPLE = {
+  ...SETUP,
+  demand: Object.fromEntries(Object.entries(SETUP.demand).map(([id, hp]) => [id, Number(id) === FINAL_AGENDA ? hp : hp - 1])),
+};
 const basic = (table: number): Submission => ({ table, card: 'basic', cutIn: 0 });
 
 function round1(): EngineState {
-  return beginSubmit(startRound(createGame(FIVE), keepOrder).state, 0);
+  return beginSubmit(startRound(createGame(FIVE, EXAMPLE), keepOrder).state, 0);
 }
 
 const scores = (s: EngineState) => Object.fromEntries(s.pub.teamIds.map((t) => [t, s.pub.teams[t]!.score]));
@@ -289,7 +297,7 @@ describe('제피로스의 순풍 (새치기)', () => {
   });
 
   it('설명 슬라이드 예시 (3함대): B·C가 모두 1번째 → C → B → A, 둘 다 −2', () => {
-    const s = beginSubmit(startRound(createGame(['A', 'B', 'C']), keepOrder).state, 0);
+    const s = beginSubmit(startRound(createGame(['A', 'B', 'C'], EXAMPLE), keepOrder).state, 0);
     Object.assign(s.pub.teams, { A: { score: 14, deals: 0 }, B: { score: 12, deals: 0 }, C: { score: 10, deals: 0 } });
     const { state } = resolveRound(s, { B: { ...basic(3), cutIn: 1 }, C: { ...basic(3), cutIn: 1 } });
     expect(state.pub.order).toEqual(['C', 'B', 'A']);
@@ -333,7 +341,7 @@ describe('아폴론의 예지 (스카우터)', () => {
 
 describe('최종 결전', () => {
   it('8일차 시작 시 4번 해역에 이타카의 최종 결전(12) 등장, 돌파되면 닫힘', () => {
-    let s = createGame(FIVE);
+    let s = createGame(FIVE, EXAMPLE);
     for (let r = 1; r < FINAL_OPEN_ROUND; r++) {
       s = resolveRound(beginSubmit(startRound(s, keepOrder).state, 0), {}).state;
     }
@@ -354,7 +362,7 @@ describe('최종 결전', () => {
 
 describe('최종 순위', () => {
   it('고국과의 거리 → 돌파 수 순, 모두 같으면 공동 순위', () => {
-    const s = finish(createGame(['A', 'B', 'C']));
+    const s = finish(createGame(['A', 'B', 'C'], EXAMPLE));
     s.pub.teams = { A: { score: 12, deals: 1 }, B: { score: 12, deals: 2 }, C: { score: 12, deals: 1 } };
     expect(ranking(s.pub).map((r) => [r.team, r.rank])).toEqual([
       ['B', 1],
@@ -415,7 +423,7 @@ const QUIZ_LEVELS_OF = (r: RescueState, t: TeamId) => (['low', 'mid', 'high'] as
 describe('7일차 특별 이벤트: 스핑크스 (구조선 퀴즈)', () => {
   /** RESCUE_ROUND 공개가 끝난 상태. A가 1등, B가 2등, C·D·E는 같은 거리 */
   function day7(): EngineState {
-    let s = startRound(createGame(FIVE), keepOrder).state;
+    let s = startRound(createGame(FIVE, EXAMPLE), keepOrder).state;
     for (let d = 1; d < RESCUE_ROUND; d++) s = startRound(resolveRound(beginSubmit(s, 0), {}).state, keepOrder).state;
     s = resolveRound(beginSubmit(s, 0), {}).state;
     s.pub.revealed = s.pub.events.length;
@@ -437,7 +445,7 @@ describe('7일차 특별 이벤트: 스핑크스 (구조선 퀴즈)', () => {
   });
 
   it('7함대면 아래 절반 4~7등이 도전', () => {
-    let s = startRound(createGame(TEAM_IDS), keepOrder).state;
+    let s = startRound(createGame(TEAM_IDS, EXAMPLE), keepOrder).state;
     for (let d = 1; d < RESCUE_ROUND; d++) s = startRound(resolveRound(beginSubmit(s, 0), {}).state, keepOrder).state;
     s = resolveRound(beginSubmit(s, 0), {}).state;
     s.pub.revealed = s.pub.events.length;

@@ -65,25 +65,25 @@ const panel = (inner: string, caption: string, cls = '') => `<figure class="scen
 const [lotus, wind] = INITIAL_TABLES;
 const nextInQueue = QUEUE[0];
 
-/** ①: 바람 자루(3)를 B −2(남은 생명력 비공개) → C −2로 돌파, 넘친 1은 소멸 */
+/** ①: 로투스 섬(3)을 B −2(남은 생명력 비공개) → C −2로 돌파, 넘친 1은 소멸 */
 const sceneOverkill = (): string =>
   `<div class="scene">
-    ${panel(card(wind), '2번 해역')}
+    ${panel(card(lotus), '1번 해역')}
     ${step(`1번째 · B함대<br>${cardGlyph('basic', 'inline')}단검 −2`)}
-    ${panel(card(wind, '?'), '남은 생명력은 <b>비공개</b>', 'mystery')}
+    ${panel(card(lotus, '?'), '남은 생명력은 <b>비공개</b>', 'mystery')}
     ${step(`2번째 · C함대<br>${cardGlyph('basic', 'inline')}단검 −2`)}
-    ${panel(`<div class="scene-burst"><b>돌파!</b><span>C함대 ${AGENDAS[wind].demand}해리 전진</span><span>${cardGlyph(LOOT[wind]!, 'inline')}${CARDS[LOOT[wind]!].name} 획득</span></div>`, '넘친 공격력 1은 <b>소멸</b>')}
+    ${panel(`<div class="scene-burst"><b>돌파!</b><span>C함대 ${AGENDAS[lotus].demand}해리 전진</span><span>${cardGlyph(LOOT[lotus]!, 'inline')}${CARDS[LOOT[lotus]!].name} 획득</span></div>`, `넘친 공격력 ${2 * 2 - AGENDAS[lotus].demand}은 <b>소멸</b>`)}
   </div>`;
 
-/** ②: A가 1번 해역 로투스를 돌파 → 마지막 공격 함대 공개 → 대기열 맨 위가 1번 해역으로 → 뒤 순서 B는 새 역경을 공격 */
+/** ②: A가 2번 해역 바람 자루(4)를 삼지창으로 돌파 → 마지막 공격 함대 공개 → 대기열 맨 위가 2번 해역으로 → 뒤 순서 B는 새 역경을 공격 */
 const sceneRefill = (): string =>
   `<div class="scene">
-    ${panel(card(lotus), '1번 해역')}
-    ${step(`1번째 · A함대<br>${cardGlyph('basic', 'inline')}단검 −2`)}
-    ${panel(`<div class="scene-burst"><b>돌파!</b><span>A함대 공개</span><span>${AGENDAS[lotus].demand}해리 전진 · ${cardGlyph(LOOT[lotus]!, 'inline')}획득</span></div>`, '마지막 공격 함대가 보상')}
+    ${panel(card(wind), '2번 해역')}
+    ${step(`1번째 · A함대<br>${cardGlyph('blitz', 'inline')}${CARDS.blitz.short} ${CARDS.blitz.powerText}`)}
+    ${panel(`<div class="scene-burst"><b>돌파!</b><span>A함대 공개</span><span>${AGENDAS[wind].demand}해리 전진 · ${cardGlyph(LOOT[wind]!, 'inline')}획득</span></div>`, '마지막 공격 함대가 보상')}
     ${step('대기열 맨 위가<br>빈자리로')}
-    ${panel(card(nextInQueue), '새로 온 역경 (1번 해역)')}
-    ${step('2번째 · B함대<br>1번 해역 선택')}
+    ${panel(card(nextInQueue), '새로 온 역경 (2번 해역)')}
+    ${step('2번째 · B함대<br>2번 해역 선택')}
     ${panel(`<div class="scene-burst calm"><b>−2</b><span>B함대는 새 역경을 공격</span></div>`, '같은 해역 번호 그대로')}
   </div>`;
 
